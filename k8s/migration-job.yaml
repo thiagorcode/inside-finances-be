@@ -1,0 +1,35 @@
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: finance-api-migration
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migration
+          image: finances-api:v1
+          command: ["yarn", "typeorm", "migration:run", "-d", "./ormconfig.ts"]
+          env:
+            - name: DB_HOST
+              value: db-service
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: MYSQL_DATABASE
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: MYSQL_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: MYSQL_PASSWORD

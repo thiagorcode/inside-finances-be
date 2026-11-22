@@ -1,0 +1,429 @@
+openapi: 3.0.3
+info:
+  title: Inside Finances API - Auth Contracts
+  version: 1.0.0
+  description: Authentication and registration endpoints with security hardening
+servers:
+  - url: http://localhost:3333/api
+    description: Development server
+  - url: https://api.inside-finances.example.com/api
+    description: Production server
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token from /auth/login
+
+  schemas:
+    # ===== Requests =====
+    LoginRequest:
+      type: object
+      required:
+        - login
+        - password
+      properties:
+        login:
+          type: string
+          description: Username or email
+          example: "johndoe"
+        password:
+          type: string
+          format: password
+          description: User password
+          example: "SecureP@ss123"
+
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Unique username
+          example: "johndoe"
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          description: User email address
+          example: "john@example.com"
+        password:
+          type: string
+          format: password
+          minLength: 12
+          description: |
+            Strong password requirements:
+            - Minimum 12 characters
+            - At least one uppercase letter (A-Z)
+            - At least one lowercase letter (a-z)
+            - At least one number (0-9)
+            - At least one special character (!@#$%^&* etc.)
+            - Not in known breached password lists
+          example: "SecureP@ss123!"
+        isActive:
+          type: boolean
+          default: true
+          description: Account active status (admin only typically)
+
+    # ===== Responses =====
+    AuthSuccessResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT access token (expires in 24h)
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: "550e8400-e29b-41d4-a716-446655440000"
+            email:
+              type: string
+              format: email
+              example: "john@example.com"
+            username:
+              type: string
+              example: "johndoe"
+            active:
+              type: boolean
+              example: true
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        isActive:
+          type: boolean
+        isPasswordChange:
+          type: boolean
+        dtCreated:
+          type: string
+          format: date-time
+        dtUpdated:
+          type: string
+          format: date-time
+
+    # ===== Error Responses =====
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
+
+    UnauthorizedError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              enum: [401]
+            message:
+              type: string
+              enum: ["Invalid credentials", "Unauthorized"]
+            error:
+              type: string
+              enum: ["Unauthorized"]
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              enum: [400]
+            message:
+              type: array
+              items:
+                type: string
+              example:
+                - "password must be longer than or equal to 12 characters"
+                - "password must contain at least one uppercase letter"
+            error:
+              type: string
+              enum: ["Bad Request"]
+
+    RateLimitError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              enum: [429]
+            message:
+              type: string
+              example: "Too many requests. Try again later."
+            error:
+              type: string
+              enum: ["Too Many Requests"]
+
+    LockedError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              enum: [423]
+            message:
+              type: string
+              example: "Account temporarily locked. Try again in 15 minutes."
+            error:
+              type: string
+              enum: ["Locked"]
+
+    NotFoundError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              enum: [404]
+            message:
+              type: string
+              example: "User not found"
+            error:
+              type: string
+              enum: ["Not Found"]
+
+paths:
+  /auth/login:
+    post:
+      summary: User login
+      description: |
+        Authenticate user with username/email and password.
+        Returns JWT access token on success.
+        Rate limited: 5 requests per minute per IP.
+      operationId: login
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '202':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccessResponse'
+        '400':
+          description: Validation error (missing fields)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Invalid credentials (wrong password, inactive user, or non-existent user — same message to prevent enumeration)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedError'
+        '423':
+          description: Account locked due to too many failed attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockedError'
+        '429':
+          description: Rate limit exceeded (5 attempts/minute/IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+
+  /users:
+    post:
+      summary: Register new user
+      description: |
+        Create a new user account with strong password validation.
+        Rate limited: 3 requests per hour per IP.
+      operationId: register
+      tags:
+        - Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Validation error (weak password, duplicate username/email, etc.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '409':
+          description: User already exists (username or email)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded (3 registrations/hour/IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitError'
+
+    get:
+      summary: List all users
+      description: Requires valid JWT authentication
+      operationId: listUsers
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedError'
+
+  /users/{id}:
+    get:
+      summary: Get user by ID
+      description: Requires valid JWT authentication
+      operationId: getUser
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedError'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+
+    patch:
+      summary: Update user
+      description: Requires valid JWT authentication
+      operationId: updateUser
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Missing or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnauthorizedError'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundError'
+        '409':
+          description: Username or email already taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+security:
+  - BearerAuth: []
