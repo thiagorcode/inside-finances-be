@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: finances-api:v1
+          image: finances-api:v7
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3333

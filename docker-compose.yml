@@ -4,7 +4,7 @@ services:
     restart: always
     build: 
       context: ./server
-      target: local
+      target: production
     volumes:
       - ./server/src:/var/www/finances/src # Tudo que acontece em ./src
       - ./server/test:/var/www/finances/test
@@ -28,3 +28,5 @@ services:
     restart: always
     volumes:
       - mysql_data:/var/lib/mysql
+volumes:
+  mysql_data:

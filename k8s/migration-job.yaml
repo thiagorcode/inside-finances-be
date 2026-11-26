@@ -11,7 +11,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migration
-          image: finances-api:v1
+          image: finances-api:v6
           command: ["yarn", "typeorm", "migration:run", "-d", "./ormconfig.ts"]
           env:
             - name: DB_HOST
