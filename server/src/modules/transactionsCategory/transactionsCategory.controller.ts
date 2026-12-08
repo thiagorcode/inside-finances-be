@@ -7,12 +7,10 @@ import {
   Body,
   Param,
   HttpStatus,
-  // UseGuards,
 } from '@nestjs/common';
 
 import { TransactionsCategoryService } from './transactionsCategory.service';
 import { TransactionsCategoryDTO } from './dtos/createTransactionsCategory.dto';
-// import { JwtAuthGuard } from '../../auth/jwt/jwt-auth.guard';
 
 @Controller('category')
 export class TransactionsCategoryController {
@@ -21,7 +19,6 @@ export class TransactionsCategoryController {
   ) {}
 
   @Get()
-  // @UseGuards(JwtAuthGuard)
   async findAllCategory() {
     const category = await this.transactionsCategoryService.findAll();
     return {
@@ -43,7 +40,6 @@ export class TransactionsCategoryController {
   }
 
   // @Get(':id')
-  // // @UseGuards(JwtAuthGuard)
   // async findTransaction(@Param('id') id: string) {
   //   const category = await this.transactionsCategoryService.find(id);
   //   return {
@@ -54,7 +50,6 @@ export class TransactionsCategoryController {
   // }
 
   @Patch(':id')
-  // @UseGuards(JwtAuthGuard)
   async updateTransaction(
     @Param('id') id: string,
     @Body() data: Partial<TransactionsCategoryDTO>,
@@ -67,7 +62,6 @@ export class TransactionsCategoryController {
   }
 
   @Delete(':id')
-  // @UseGuards(JwtAuthGuard)
   async deleteTransaction(@Param('id') id: string) {
     await this.transactionsCategoryService.delete(id);
     return {

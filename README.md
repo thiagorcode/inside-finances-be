@@ -28,7 +28,7 @@ The codebase is also midway through an **architecture evolution**: the transacti
 
 ## ✨ Features
 
-- 🔐 **Authentication** — login by username + password (Passport local strategy) issuing a **JWT access token** (expires in 1 day), with JWT strategy and guard implemented for protected routes
+- 🔐 **Authentication** — login by username + password (Passport local strategy) issuing a **JWT access token** (expires in 1 day). A global JWT guard protects every route except `POST /api/auth/login` and `POST /api/users` (send `Authorization: Bearer <token>`). For now login uses **in-memory fake users** (no database): `demo` / `fake-dev-pass` (active) and `inactive` (inactive), with passwords hashed with **scrypt**
 - 👥 **Users** — registration, listing, update and soft delete (`isActive = false`); password stored with SHA-256 hash and masked on queries
 - 💸 **Transactions** — CRUD over **DDD domain entities**, with description, value, date, category and paid status
 - 🧩 **Installments** — installment transactions generate the following ones with **progressive monthly due dates**, through **domain events (CQRS/@nestjs/cqrs)**
@@ -43,7 +43,7 @@ The codebase is also midway through an **architecture evolution**: the transacti
 ## 🛠 Tech stack
 
 **Backend / API:** Node.js 20, TypeScript 5.x, NestJS 11, REST API, DDD (domain entities, factory, domain events with `@nestjs/cqrs`), TypeORM (repositories, migrations, entities, relations), MySQL (+ SQL triggers)
-**Security:** Passport (local + JWT), hashed and masked passwords, rate limiting
+**Security:** Passport (local + JWT), global JWT guard, scrypt password hashing (auth), rate limiting
 **Validation & docs:** class-validator, class-transformer, DTOs, Swagger, OpenAPI
 **Infra & tooling:** Docker (multi-stage build), docker-compose, GitHub Actions (CI/CD, rsync deploy), Jest (unit and e2e), ESLint, Prettier
 
@@ -79,9 +79,9 @@ Base path: **`/api`** — the full, interactive documentation is served by Swagg
 
 | Method | Route | Description |
 | ------ | ----- | ----------- |
-| `POST` | `/api/auth/login` | Authenticates (fields `login` + `password`) and returns a JWT access token (expires in 1 day) |
+| `POST` | `/api/auth/login` | Public. Authenticates (fields `login` + `password`) and returns a JWT access token (expires in 1 day) |
 | `GET` | `/api/users` | Lists users |
-| `POST` | `/api/users` | Creates a user (unique email and username) |
+| `POST` | `/api/users` | Public. Creates a user (unique email and username) |
 | `GET` `PATCH` `DELETE` | `/api/users/:id` | Fetches, updates or logically removes a user (`isActive = false`) |
 | `GET` | `/api/transactions/user/:userId` | Lists the user's transactions. Filters via query: `categoryId`, `date=YYYY-MM`, `type` (`+` or `-`), `isPaid` |
 | `GET` | `/api/transactions/user/:userId/last` | 10 most recent paid transactions |
@@ -163,8 +163,8 @@ yarn test:e2e # Jest e2e tests
 
 - 🔌 **Reconnect persistence** to the new domain model: DDD repository for transactions (TypeORM) and domain↔entity mapping (the in-memory service keeps the same API)
 - 🔀 **Unify the type enums**: `TypeEnum` (`+`/`-`) and `TypeTransactionEnum` (`RECIPE`/`EXPENSE`) + data migration
-- 🔐 Activate the **JWT guard** on all protected routes, taking the user id from the token instead of route params
-- 🔑 Migrate password hashing from SHA-256 to **bcrypt** + forgot/reset password flow (scaffolding already in the code)
+- 🔐 Take the user id from the **JWT** instead of route params (`:userId`), and swap the auth fake users for the users table
+- 🔑 Migrate the users table password hashing from SHA-256 to **scrypt** (already used by auth) + forgot/reset password flow (scaffolding already in the code)
 - 🧪 Restore the test suite (transactions, summary, e2e) and run it in the CI pipeline
 - 📄 Pagination on transaction listings
 

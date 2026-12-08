@@ -65,7 +65,7 @@ A second, simpler enum `TypeEnum` (`+`/`-`) lives in `src/enums/`; unifying both
 
 ### Bootstrap (`src/main.ts`)
 
-Global prefix `/api`; Swagger at `/doc` (version string mirrors `server/package.json` version — update both together); global `ValidationPipe` with `whitelist + forbidNonWhitelisted`, so DTOs must declare every accepted field; global rate limiting; the JWT secret is required fail-fast via `JWT_KEY` (`ApiConfigService.jwtConfig`); JWT guard exists but is not yet applied to protected routes.
+Global prefix `/api`; Swagger at `/doc` (version string mirrors `server/package.json` version — update both together); global `ValidationPipe` with `whitelist + forbidNonWhitelisted`, so DTOs must declare every accepted field; global rate limiting; the JWT secret is required fail-fast via `JWT_KEY` (`ApiConfigService.jwtConfig`); `JwtAuthGuard` is registered globally (`APP_GUARD` in `AuthModule`) — every route requires a Bearer token unless decorated with `@Public()` (from `modules/auth/jwt/jwt-auth.guard.ts`; currently `POST /auth/login` and `POST /users`). `AuthService` validates against in-memory fake users (`modules/auth/fake-users.ts`, scrypt `salt:hash`) — it does NOT touch `UsersService`/the DB yet; the JWT payload is `{ sub, username, email }` and `req.user` is `{ id, username, email }`.
 
 ## Git workflow & conventions
 
@@ -77,4 +77,4 @@ Global prefix `/api`; Swagger at `/doc` (version string mirrors `server/package.
 
 ## Roadmap
 
-The README carries an authoritative Roadmap section (reconnect persistence to the DDD model, unify type enums, activate the JWT guard, bcrypt migration, restore the test suite). Consult it before planning refactors — some quirks in the code (hardcoded values, stubs, stale `main` trigger in CI) are known transition artifacts, not oversights.
+The README carries an authoritative Roadmap section (reconnect persistence to the DDD model, unify type enums, user id from JWT instead of `:userId`, scrypt migration of the users table, restore the test suite). Consult it before planning refactors — some quirks in the code (hardcoded values, stubs, stale `main` trigger in CI) are known transition artifacts, not oversights.

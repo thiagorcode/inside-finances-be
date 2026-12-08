@@ -8,19 +8,17 @@ import {
   Param,
   HttpStatus,
   Res,
-  // UseGuards,
 } from '@nestjs/common';
 
 import { UsersService } from './users.service';
 import { CreateUserDTO } from './dtos/createUser.dto';
-// import { JwtAuthGuard } from '../../auth/jwt/jwt-auth.guard';
+import { Public } from '../auth/jwt/jwt-auth.guard';
 
 @Controller('users')
 export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Get()
-  // @UseGuards(JwtAuthGuard)
   async findAllUsers(@Res() response) {
     const users = await this.usersService.findAll();
 
@@ -31,6 +29,7 @@ export class UsersController {
     });
   }
 
+  @Public()
   @Post()
   async create(@Body() data: CreateUserDTO) {
     const user = await this.usersService.create(data);
@@ -43,7 +42,6 @@ export class UsersController {
   }
 
   @Get(':id')
-  // @UseGuards(JwtAuthGuard)
   async findUser(@Param('id') id: string) {
     const data = await this.usersService.find(id);
     return {
@@ -54,7 +52,6 @@ export class UsersController {
   }
 
   @Patch(':id')
-  // @UseGuards(JwtAuthGuard)
   async updateUser(
     @Param('id') id: string,
     @Body() data: Partial<CreateUserDTO>,
@@ -67,7 +64,6 @@ export class UsersController {
   }
 
   @Delete(':userId')
-  // @UseGuards(JwtAuthGuard)
   async deleteUser(@Param('userId') userId: string) {
     await this.usersService.inactiveUser(userId);
     return {

@@ -28,7 +28,7 @@ O código também está no meio de uma **evolução de arquitetura**: o módulo 
 
 ## ✨ Funcionalidades
 
-- 🔐 **Autenticação** — login por nome de usuário + senha (estratégia local do Passport) emitindo **token de acesso JWT** (validade de 1 dia), com estratégia e guard JWT implementados para as rotas protegidas
+- 🔐 **Autenticação** — login por nome de usuário + senha (estratégia local do Passport) emitindo **token de acesso JWT** (validade de 1 dia). Um guard JWT global protege todas as rotas, exceto `POST /api/auth/login` e `POST /api/users` (envie `Authorization: Bearer <token>`). Por enquanto o login usa **usuários fake em memória** (sem banco): `demo` / `fake-dev-pass` (ativo) e `inactive` (inativo), com senhas em hash **scrypt**
 - 👥 **Usuários** — cadastro, listagem, atualização e exclusão lógica (`isActive = false`); senha armazenada com hash SHA-256 e mascarada nas consultas
 - 💸 **Transações** — CRUD sobre **entidades de domínio (DDD)**, com descrição, valor, data, categoria e status de pagamento
 - 🧩 **Parcelamentos** — transações parceladas geram as próximas parcelas com **datas de vencimento mensais progressivas**, via **eventos de domínio (CQRS/@nestjs/cqrs)**
@@ -43,7 +43,7 @@ O código também está no meio de uma **evolução de arquitetura**: o módulo 
 ## 🛠 Stack e palavras-chave
 
 **Backend / API:** Node.js 20, TypeScript 5.x, NestJS 11, API REST, DDD (entidades de domínio, factory, eventos de domínio com `@nestjs/cqrs`), TypeORM (repositories, migrations, entities, relações), MySQL (+ triggers SQL)
-**Segurança:** Passport (local + JWT), hash de senha com máscara, rate limiting
+**Segurança:** Passport (local + JWT), guard JWT global, hash de senha scrypt (auth), rate limiting
 **Validação e documentação:** class-validator, class-transformer, DTOs, Swagger, OpenAPI
 **Infra e ferramentas:** Docker (build multi-stage), docker-compose, GitHub Actions (CI/CD, deploy rsync), Jest (testes unitários e e2e), ESLint, Prettier
 
@@ -79,9 +79,9 @@ Base: **`/api`** — a documentação completa e interativa é servida pelo Swag
 
 | Método | Rota | Descrição |
 | ------ | ---- | --------- |
-| `POST` | `/api/auth/login` | Autentica (campos `login` + `password`) e retorna um token de acesso JWT (validade de 1 dia) |
+| `POST` | `/api/auth/login` | Pública. Autentica (campos `login` + `password`) e retorna um token de acesso JWT (validade de 1 dia) |
 | `GET` | `/api/users` | Lista usuários |
-| `POST` | `/api/users` | Cria um usuário (e-mail e username únicos) |
+| `POST` | `/api/users` | Pública. Cria um usuário (e-mail e username únicos) |
 | `GET` `PATCH` `DELETE` | `/api/users/:id` | Busca, atualiza ou remove logicamente um usuário (`isActive = false`) |
 | `GET` | `/api/transactions/user/:userId` | Lista as transações do usuário. Filtros via query: `categoryId`, `date=YYYY-MM`, `type` (`+` ou `-`), `isPaid` |
 | `GET` | `/api/transactions/user/:userId/last` | 10 transações pagas mais recentes |
@@ -163,8 +163,8 @@ yarn test:e2e # testes e2e (Jest)
 
 - 🔌 **Reconectar a persistência** ao novo modelo de domínio: repositório DDD para transações (TypeORM) e mapeamento domínio↔entidade (o serviço in-memory continua com a mesma API)
 - 🔀 **Unificar os enums de tipo**: `TypeEnum` (`+`/`-`) e `TypeTransactionEnum` (`RECIPE`/`EXPENSE`) + migration de dados
-- 🔐 Ativar o **guard JWT** em todas as rotas protegidas, obtendo o id do usuário pelo token em vez de parâmetro de rota
-- 🔑 Migrar o hash de senha de SHA-256 para **bcrypt** + fluxo de recuperação/troca de senha (scaffolding já comentado no código)
+- 🔐 Obter o id do usuário pelo **JWT** em vez de parâmetro de rota (`:userId`) e trocar os usuários fake do auth pela tabela de usuários
+- 🔑 Migrar o hash de senha da tabela de usuários de SHA-256 para **scrypt** (já usado pelo auth) + fluxo de recuperação/troca de senha (scaffolding já comentado no código)
 - 🧪 Restaurar a suíte de testes (transações, resumo, e2e) e rodá-la na pipeline de CI
 - 📄 Paginação na listagem de transações
 

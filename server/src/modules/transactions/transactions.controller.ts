@@ -9,21 +9,18 @@ import {
   HttpStatus,
   Query,
   ValidationPipe,
-  // UseGuards,
 } from '@nestjs/common';
 
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionsDTO } from './dtos/createTransactions.dto';
 import { FindAllWithQueryDto } from './dtos/findAllWithQuery.dto';
 import { UpdateTransactionsDTO } from './dtos/updateTransactions.dto';
-// import { JwtAuthGuard } from '../../auth/jwt/jwt-auth.guard';
 
 @Controller('transactions')
 export class TransactionsController {
   constructor(private transactionsService: TransactionsService) {}
 
   @Get('user/:userId')
-  // @UseGuards(JwtAuthGuard)
   // TODO: Verificar a possibilidade se vai criar os valores totais aqui ou em outra rota
   async findAllWithQuery(
     @Param('userId') userId: string,
@@ -51,7 +48,6 @@ export class TransactionsController {
   }
 
   @Get('user/:userId/last')
-  // @UseGuards(JwtAuthGuard)
   // TODO: Verificar possibilidade de pegar o ID pelo token
   async findLastTransactionsByUser(@Param('userId') userId: string) {
     const transactions = await this.transactionsService.findLastByUser(userId);
@@ -64,7 +60,6 @@ export class TransactionsController {
   }
 
   @Get(':id')
-  // @UseGuards(JwtAuthGuard)
   async findTransaction(@Param('id') id: string) {
     const transaction = await this.transactionsService.find(id);
     return {
@@ -86,7 +81,6 @@ export class TransactionsController {
   }
 
   @Patch(':id')
-  // @UseGuards(JwtAuthGuard)
   async updateTransaction(
     @Param('id') id: string,
     @Body() data: UpdateTransactionsDTO,
@@ -100,7 +94,6 @@ export class TransactionsController {
   }
 
   @Delete(':id')
-  // @UseGuards(JwtAuthGuard)
   async deleteTransaction(@Param('id') id: string) {
     const transaction = await this.transactionsService.delete(id);
     return {
@@ -111,7 +104,6 @@ export class TransactionsController {
   }
 
   @Get('user/:userId/totalizer')
-  // @UseGuards(JwtAuthGuard)
   // Temporária
   async findTotalizersValue(
     @Param('userId') userId: string,
