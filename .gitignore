@@ -31,3 +31,5 @@ yarn-error.log*
 
 # files
 *.xlsm*
+# aprovação local do hook review_before_push
+.claude/.review-ok
